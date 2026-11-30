@@ -19,12 +19,12 @@ See [tests.md](tests.md) for examples and [mocking.md](mocking.md) for mocking g
 
 A **seam** is the public boundary you test at: the interface where you observe behavior without reaching inside. Tests live at seams, never against internals.
 
-**Test only at pre-agreed seams.** Before writing any test, write down the seams under test and confirm them with the user. No test is written at an unconfirmed seam. You can't test everything, so agreeing the seams up front is how testing effort lands on the critical paths and complex logic instead of every edge case.
+**Test only at pre-agreed seams.** Before writing any test, write down the seams under test and confirm them with the user; under `/ship`, the spec and the ticket are that agreement — the seam is already decided, never renegotiated or lowered. No test is written at an unconfirmed seam. You can't test everything, so agreeing the seams up front is how testing effort lands on the critical paths and complex logic instead of every edge case.
 
-**Pick the highest seam that stays cheap.** The lower the seam, the less of the chain each assertion covers — a unit test on a data mapper proves the SQL condition but says nothing about whether the field survives a VO conversion, the controller wiring, or serialization. Any of those upper layers can drop the behavior while every lower-layer test stays green. Default to the seam where the user's data crosses the boundary:
+**Pick the highest seam.** The lower the seam, the less of the chain each assertion covers — a unit test on a data mapper proves the SQL condition but says nothing about whether the field survives a VO conversion, the controller wiring, or serialization. Any of those upper layers can drop the behavior while every lower-layer test stays green. Default to the seam where the user's data crosses the boundary:
 
 - **The boundary seam**: where the user's data crosses into the code — for an HTTP service, the HTTP seam (an in-process integration test asserting the response body); for a CLI, argv → stdout/exit code; for a library, the public API. Default for any change that adds or alters observable behavior at that boundary — not an optional upgrade.
-- **Unit seam** only for self-contained logic (algorithms, parsers, pure utilities) where an integration seam adds cost but no extra coverage.
+- **Unit seam** only for self-contained logic (algorithms, parsers, pure utilities) — logic the boundary does not reach through. A layer inside the boundary (service, handler, repository) is not self-contained: tests there never substitute for the boundary seam.
 
 "No test infrastructure" is not a reason to go lower. When the framework ships test scaffolding (base test classes, test configuration), standing up the first high-seam test is part of the change; later changes extend it.
 

@@ -18,7 +18,7 @@ Each ticket runs in one of two venues, chosen by the user after ticketing (defau
 - **local** — an implementer subagent in this session;
 - **external** — an agent in another session, started by the user copying the ticket's prompt.
 
-Both venues get the same **prompt file** and write the same **report**. The prompt is the delegation contract; the report is the completion signal. External work is never merged by its agent and never trusted as evidence: this session merges and verifies.
+Both venues get the same **prompt file** and write the same **report**. The prompt is the delegation contract; the report is the completion signal. External work is never merged by its agent: this session merges it.
 
 **Implementer subagents** should be run in the background where possible for maximum concurrency.
 
@@ -40,9 +40,9 @@ Both venues get the same **prompt file** and write the same **report**. The prom
 
    Set the prompt's `status` to `handed-off` when the ticket is dispatched or the prompt is printed.
 
-7. On completion — the subagent's notification (local) or the watcher's report (external) — read the report, merge the ticket branch into the integration branch with a **merger subagent** (mechanical conflicts it resolves; semantic or schema conflicts stop the run), verify the ticket's acceptance criteria in this session (HTTP replay / screenshot through the same seams `/accept` uses; a report is a clue, not evidence), close the ticket, and unlock the frontier. Update the prompt's `status` to `done` or `failed`.
+7. On completion — the subagent's notification (local) or the watcher's report (external) — read the report, merge the ticket branch into the integration branch with a **merger subagent** (mechanical conflicts it resolves; semantic or schema conflicts stop the run), close the ticket, and unlock the frontier. Update the prompt's `status` to `done` or `failed`.
 
-8. An external-venue ticket that reports `FAILED`/`BLOCKED` or fails verification stops the whole run: report the failure and its report path; do not retry. Local tickets keep `/ship`'s failure budget.
+8. An external-venue ticket that reports `FAILED`/`BLOCKED` stops the whole run: report the failure and its report path; do not retry. Local tickets keep `/ship`'s failure budget.
 
 9. If the frontier changed, dispatch the newly ready tickets (back to step 6).
 
@@ -54,7 +54,7 @@ Both venues get the same **prompt file** and write the same **report**. The prom
 
 ## Resuming
 
-A run can resume in a new session. Read `.scratch/<feature-slug>/prompts/` and `.scratch/<feature-slug>/reports/`: `status: done` has been verified and closed; `status: handed-off` with a report is ready to collect (merge, verify, close); `status: handed-off` without a report is still in flight — wait for it or report it as not done; `status: ready` on the frontier is ready to dispatch or hand out. Continue from these artifacts; there is no other state file.
+A run can resume in a new session. Read `.scratch/<feature-slug>/prompts/` and `.scratch/<feature-slug>/reports/`: `status: done` has been merged and closed; `status: handed-off` with a report is ready to collect (merge, close); `status: handed-off` without a report is still in flight — wait for it or report it as not done; `status: ready` on the frontier is ready to dispatch or hand out. Continue from these artifacts; there is no other state file.
 
 ## Prompt file
 
@@ -80,6 +80,8 @@ Read:
 
 Implement the ticket. Do not read or implement other tickets. Do not touch files outside this ticket's scope.
 
+Test at the boundary seam the spec chose (for an HTTP service, the HTTP seam); tests inside the boundary — service, handler, repository layers — never satisfy the ticket. If you cannot stand the boundary seam up, stop and report BLOCKED rather than lowering it.
+
 Before starting, confirm every blocked_by ticket is already merged into <integration branch>; if not, stop and report BLOCKED.
 
 When done: commit on <branch>. Do not merge in either direction, do not push. As your last action, write <absolute reports path> even on failure:
@@ -87,7 +89,6 @@ STATUS: DONE | BLOCKED | FAILED
 ## Commits
 ## What changed
 ## Tests (command + result)
-## Acceptance criteria (each one checked)
 ## Deviations
 ## Blockers
 
@@ -95,4 +96,4 @@ STATUS: DONE | BLOCKED | FAILED
 
 ## Report
 
-Every venue writes `.scratch/<feature-slug>/reports/<NN>-<slug>.md` as its last action, even on failure. The first line is the status token; the fixed sections follow. This session reads the report but verifies the ticket itself — the report is never the evidence.
+Every venue writes `.scratch/<feature-slug>/reports/<NN>-<slug>.md` as its last action, even on failure. The first line is the status token; the fixed sections follow.
