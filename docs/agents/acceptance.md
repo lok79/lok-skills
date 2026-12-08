@@ -27,7 +27,7 @@
 ## 副作用面
 
 - **可写**：`.scratch/<feature>/`（spec/票/验收证据）、Orca worktrees、Orca 协调状态（run/tasks/gates）、skills repo 的 git 分支与提交（fhip/<slug>）。
-- **只读 / 红线**：用户其他 repo（个人公司/tapd 等）、**原技能文件（ship/implement/implement-spec/accept 等禁改）**、`~/.claude/settings.json`（只读存在性）、用户浏览器标签/其他 run 的 worktree。
+- **只读 / 红线**：用户其他 repo（个人公司/tapd 等）、**原技能文件（ship/implement/accept 等禁改）**、`~/.claude/settings.json`（只读存在性）、用户浏览器标签/其他 run 的 worktree。
 
 ## 性能口径
 
