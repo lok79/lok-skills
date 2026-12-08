@@ -44,4 +44,16 @@ Each round the user answers reshapes the tree: settled decisions push the fronti
 
 Finding *facts* is your job, never the user's. When a frontier question needs a fact from the environment (filesystem, tools, etc.), dispatch a sub-agent to find it; don't ask the user for anything you could look up yourself. Don't block on it: a running exploration is an unsettled prerequisite, so only the questions downstream of it wait for the sub-agent to report; ask the rest of the frontier now. The *decisions* are the user's: put each to them and wait.
 
+## The ledger
+
+The session outlives its own context, so every settled decision is written down the moment it settles. After each round, append this round's decisions to `.scratch/<slug>/clarify.md` (main checkout root; create it on the first round):
+
+```
+| QN | 结论 | 来源 | 否项 |
+```
+
+One row per question, no filtering — a question with no home is a question being silently assumed. 来源 is one of `按推荐` / `原话` / `推断`. 否项 carries the rejected option when the user overrode your recommendation or made a negative scope decision, else `—`; every rejected option starts with `✗` (`✗ 只做挖掘卡片 / 只做 KPI+趋势图`) so the cell reads as a rejection even when the row is seen without its table header. A row that a later round overrides is marked `⚠️ 被 QN 覆盖` and kept, never deleted or edited away.
+
+When the frontier empties, put every row still marked `推断` to the user as a final round — none is resolved on your own, not even one you believe a later decision has already killed. For each row say which settled decisions it rests on, and where you think a later decision contradicts it, name that decision and ask which one governs. Only the user's answer may change the row: rewrite it, or mark it `⚠️ 被 QN 覆盖`.
+
 The session is done when the frontier is empty: every branch of the design tree visited, nothing left silently assumed. Do not act on it until the user confirms you have reached a shared understanding.
