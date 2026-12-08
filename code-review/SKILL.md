@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
+description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?). Runs both axes in one reviewer sub-agent and reports them side by side, unmerged and unranked. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
 ---
 
 Two-axis review of the diff between `HEAD` and a fixed point the user supplies:
@@ -8,7 +8,7 @@ Two-axis review of the diff between `HEAD` and a fixed point the user supplies:
 - **Standards**: does the code conform to this repo's documented coding standards?
 - **Spec**: does the code faithfully implement the originating issue / spec?
 
-Both axes run as **parallel sub-agents** so they don't pollute each other's context, then this skill aggregates their findings.
+The two axes are **one review, two halves of the report**. They run in a **single reviewer sub-agent**, one context, one pass over the diff — not two. Separating the contexts doubles the cold start and buys nothing: the only reason two contexts would differ is two different diffs, and both axes read the same one. What must stay separate is the *reporting*: `## Standards` and `## Spec` are never merged or reranked, because one axis must not mask the other.
 
 The issue tracker should have been provided to you. If not, tell the user to run `/setup-matt-pocock-skills`.
 
@@ -20,7 +20,7 @@ Whatever the user said is the fixed point (a commit SHA, branch name, tag, `main
 
 Capture the diff command once: `git diff <fixed-point>...HEAD` (three-dot, so the comparison is against the merge-base). Also note the list of commits via `git log <fixed-point>..HEAD --oneline`.
 
-Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside two parallel sub-agents.
+Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside the reviewer sub-agent.
 
 ### 2. Identify the spec source
 
@@ -56,27 +56,30 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 - **Middle Man**: a class or function that mostly just delegates onward. → cut it, call the real target direct.
 - **Refused Bequest**: a subclass or implementer that ignores or overrides most of what it inherits. → drop the inheritance, use composition.
 
-### 4. Spawn both sub-agents in parallel
+### 4. Spawn one reviewer sub-agent
 
-Issue both sub-agent calls together, in the background (`subagent_type: reviewer`), and aggregate the reports when both complete.
+Spawn **one** sub-agent (`subagent_type: reviewer`, in the background). It reads the diff once and answers both axes. Two sub-agent calls would mean two cold starts, two full reads of the same diff, and two reports to reconcile — for findings that must not be reconciled anyway.
 
-**Standards sub-agent prompt** should include:
+Its prompt should include:
 
 - The full diff command and commit list.
 - The list of standards-source files you found in step 3, **plus the smell baseline from step 3** pasted in full (the sub-agent has no other access to it).
-- The brief: "Report, per file/hunk where relevant, (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces. Under 400 words."
-
-**Spec sub-agent prompt** should include:
-
-- The diff command and commit list.
 - The path or fetched contents of the spec.
-- The brief: "Report: (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep) — including machinery packed inside a required feature beyond the degree its spec decision specifies; each finding quotes the machinery's recorded why (what it guards, why this degree) where one exists, so the scope-creep call comes decision-ready: the finding stands either way, and adopting the machinery into the spec is the user's call; (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding. Under 400 words."
+- The brief:
 
-If the spec is missing, skip the Spec sub-agent and note this in the final report.
+  > Answer both axes in one pass, then write the report with the two headings below, in this order, unmerged and unranked — never reorder one axis's findings against the other's.
+  >
+  > **`## Standards`** — per file/hunk where relevant: (a) every place the diff violates a documented standard, citing the standard (file + the rule); (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces. Test files are exempt — flag one only when an assertion is wrong or the test itself is broken.
+  >
+  > **`## Spec`** — (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep) — including machinery packed inside a required feature beyond the degree its spec decision specifies; each finding quotes the machinery's recorded why (what it guards, why this degree) where one exists, so the scope-creep call comes decision-ready: the finding stands either way, and adopting the machinery into the spec is the user's call; (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding.
+  >
+  > Under 400 words per axis.
+
+If the spec is missing, tell the sub-agent to skip the Spec axis and say no spec was available; note it in the final report.
 
 ### 5. Aggregate
 
-Present the two reports under `## Standards` and `## Spec` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings, because the two axes are deliberately separate (see _Why two axes_).
+Present the sub-agent's two sections as they stand, under `## Standards` and `## Spec`. Do **not** merge or rerank findings, because the two axes are deliberately separate (see _Why two axes_).
 
 End with a one-line summary: total findings per axis, and the worst issue _within each axis_ (if any). Don't pick a single winner across axes: that's the reranking the separation exists to prevent.
 

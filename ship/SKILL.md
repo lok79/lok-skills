@@ -28,8 +28,7 @@ Ship runs happen in parallel — several `/ship` on the same repo at once, plus 
 
 - No `docs/agents/issue-tracker.md` → stop: tell the user to run `/setup-matt-pocock-skills`.
 - Open questions still hanging (a design question needing a prototype, an unmade decision) → **refuse**: clarification isn't done. List what's missing and hand back.
-- Key assumptions behind the clarified requirement (external channels, undocumented data/behaviour, third-party integrations) → **scout before building**: verify each empirically (minutes-level probes), append a `关键假设与实测` section to the spec with the results, and take any failed assumption back to the user to adjust the requirement before proceeding. Scouting happens here — never mid-implementation.
-- **Model seam**: run `python3 ~/.agents/skills/scripts/agent-models.py check`. Its single source is the cc-switch model-mapping page (projected into the Claude Desktop inference profile); agent definitions pin only a slot (`sonnet`/`opus`/`fable`/`haiku`), never a raw model id. A FAIL — a role whose definition slot, last resolved slot, or actual upstream model disagrees with the mapping — is a **refusal**: list the role, the expected model, and what actually ran. A role with no run sample yet is a warning, not a refusal. Never start a run on a mismatched seam.
+- Key assumptions behind the clarified requirement (external channels, undocumented data/behaviour, third-party integrations) → **scout before building**: verify each empirically (minutes-level probes) and hold the results for the spec's `关键假设与实测` section (step 3); take any failed assumption back to the user to adjust the requirement before proceeding. Scouting happens here — never mid-implementation.
 - An argument referencing an existing spec → reuse it instead of writing a new one.
 - All checks pass → create the ship worktree per **Isolation** and `cd` into it. One narration line: worktree path + branch.
 
@@ -45,7 +44,7 @@ Analyze the clarified requirement against the codebase and announce the route in
 
 Write `.scratch/<feature-slug>/spec.md` in the main checkout root. Do not interview the user; synthesize what the conversation settled. If `.scratch/<slug>/clarify.md` exists, read it for two things only: take the settled decisions, and use it as a checklist at the end for omissions and for decisions a later round overrode. It is not a source of prose: user stories, concrete rendering, and motivation must come from the user's own words in the conversation, never retold from the ledger. Self-check before publishing: every user story traces to a line the user actually said or a confirmed 👀; one that doesn't is marked as your inference with a one-line why. With no conversation context left, derive user stories from the ledger, mark each as inference, and say so in Further Notes.
 
-Contents: **Problem Statement** / **Solution** / **User Stories** (long, numbered, `<actor> / <feature> / <benefit>`) / **Implementation Decisions** (a decision the clarification never settled states its why: what it guards, what failure it prevents, why this degree is proportionate) / **Testing Decisions** (the seams, the modules, prior art) / **Out of Scope** (each exclusion with a one-line why) / **Further Notes**. Use the project's domain glossary vocabulary and respect ADRs in the area. No specific file paths or code snippets — they go stale; the exception is a prototype snippet that encodes a decision more precisely than prose (state machine, reducer, schema, type shape), trimmed to the decision-rich parts.
+Contents: **Problem Statement** / **Solution** / **User Stories** (long, numbered, `<actor> / <feature> / <benefit>`) / **Implementation Decisions** (a decision the clarification never settled states its why: what it guards, what failure it prevents, why this degree is proportionate) / **Testing Decisions** (the seams, the modules, prior art) / **Out of Scope** (each exclusion with a one-line why) / **关键假设与实测** (whatever Preflight scouted) / **Further Notes**. Use the project's domain glossary vocabulary and respect ADRs in the area. No specific file paths or code snippets — they go stale; the exception is a prototype snippet that encodes a decision more precisely than prose (state machine, reducer, schema, type shape), trimmed to the decision-rich parts.
 
 **Seams**: the highest seam, and the fewest. The default is the boundary where the user's data crosses into the code — for an HTTP service the HTTP seam (integration test asserting the response body), for a CLI argv → stdout/exit code, for a library the public API. The unit seam is for self-contained logic only. "No test infrastructure" is not a reason to go lower. Ideal number: one.
 
@@ -66,7 +65,7 @@ The table is written straight into `spec.md`; there is no separate gate after it
 
 ### 5. Build
 
-Work the tickets in this session, in dependency order, one at a time. **No per-ticket subagent** — the context continuity across tickets is the point; a fresh subagent per ticket re-reads the repo N times and is the single largest cost of this workflow.
+Work the tickets in this session, in dependency order, one at a time — straight from the spec when the count stayed under the threshold. **No per-ticket subagent** — the context continuity across tickets is the point; a fresh subagent per ticket re-reads the repo N times and is the single largest cost of this workflow.
 
 For each ticket:
 
@@ -81,12 +80,9 @@ For each ticket:
 
 ### 6. Review
 
-When every ticket is merged onto the ship branch, delegate **one** review to a reviewer subagent (`subagent_type: reviewer`, background) covering **both axes in one pass** — splitting them into two agents doubles the cold start and buys nothing, because the only reason for separate contexts is separate diffs. Report under `## Standards` and `## Spec` headings anyway, unmerged and unranked; the axes stay separate in the report even though one context read them.
+**Model seam first**: run `python3 ~/.agents/skills/scripts/agent-models.py check --roles reviewer,acceptor` — the two roles this run actually delegates to. Its single source is the cc-switch model-mapping page (projected into the Claude Desktop inference profile); agent definitions pin only a slot (`sonnet`/`opus`/`fable`/`haiku`), never a raw model id. A FAIL — a role whose definition slot, last resolved slot, or actual upstream model disagrees with the mapping — is a **refusal**: list the role, the expected model, and what actually ran. A role with no run sample yet is a warning, not a refusal. Never delegate a review or an acceptance on a mismatched seam. (Other roles defined in `~/.claude/agents/` are not this run's business; the full check is `agent-models.py check` with no `--roles`.)
 
-- **Fixed point**: the base branch. Diff command `git diff <base>...HEAD` (three-dot), commit list `git log <base>..HEAD --oneline`. Confirm the ref resolves and the diff is non-empty here, not inside the sub-agent.
-- **Standards**: the repo's documented coding sources (search for `CODING_STANDARDS.md`, `CONTRIBUTING.md`, and any file documenting how code should be written), **plus** the Fowler smell baseline — Mysterious Name, Duplicated Code, Feature Envy, Data Clumps, Primitive Obsession, Repeated Switches, Shotgun Surgery, Divergent Change, Speculative Generality, Message Chains, Middle Man, Refused Bequest — pasted into the prompt in full. A documented repo standard always overrides the baseline; every smell is a labelled judgement call ("possible Feature Envy"), never a hard violation; skip anything tooling enforces. **Test files are exempt** — report a test only when an assertion is wrong or the test is broken.
-- **Spec**: the spec path. Report requirements asked for that are missing or partial; behaviour that wasn't asked for (scope creep, including machinery packed inside a required feature beyond the degree its spec decision specifies — quote the machinery's recorded why so the call is decision-ready); requirements that look implemented but look wrong. Quote the spec line for each finding.
-- Each axis: under 400 words. Skip the Spec axis and note it if no spec exists.
+When every ticket is merged onto the ship branch, call the Skill tool with `code-review`, handing it the base branch as the fixed point and the spec path as the spec source, and a **single** reviewer context — `code-review` covers both axes in one pass. Then take its two-axis report as the run's review result.
 
 Fix the findings, then re-review. **A re-review of a fix round reviews only the incremental diff** (`git diff <previous-review-tip>..HEAD`) — re-reading the full diff to check three fixes is the cost this rule exists to kill. Record the review tip each round. Review passes at zero findings or only non-blocking judgement calls.
 
@@ -106,7 +102,7 @@ Land the run: merge the ship branch into the base branch in the **main checkout*
 - **Cleanup**: delete the ship branch locally (`git branch -d`, which refuses if anything is unmerged) and remove the worktree (`git worktree remove`, with `--force` if it refuses over gitignored build artifacts). Never delete branches or worktrees you did not create in this run.
 - **Abandoning a failed run** = remove the worktree and delete the ship branch (`git branch -D` — it was never merged, that's the point). The main checkout was never touched by this run, so there is nothing to reset and the user's pre-existing uncommitted changes are never in danger.
 - **Zero push, all run**: push no branch, push no merged base branch, open no PR. If a remote (GitHub/GitLab) exists, leave it untouched; pushing or opening a PR is the user's call afterwards.
-- Close the tickets per the local convention.
+- Close the tickets per the local convention — for the ≤3-ticket path, where no ticket files exist, there is nothing to close.
 
 End with a report in the user's language: spec path, the ticket count and the machinery the threshold chose, how the work landed (which ship branch merged into which base branch; worktree and branch cleaned up), review status (findings raised vs fixed, rounds), the acceptance verdict or「无可自动化验收项」, any tickets handed off externally, the model-audit line from `agent-models.py check` (role → slot → expected → last actual), budgets consumed, one-line outcome — and a note that nothing was pushed.
 
@@ -118,6 +114,7 @@ Self-heal point-to-point; never re-run a whole phase to fix one item. Over budge
 - **A ticket whose implementation fails**: retry **once in the same session**, telling the model what failed and what it already tried. A second failure stops the run — a fresh cold context would walk into the same wall with none of the knowledge.
 - **Review findings**: fix, then re-review the **incremental diff only** — up to **2** rounds. Review passes when findings reach zero or only non-blocking judgement calls remain.
 - **Acceptance failure**: fix and re-verify the **failing cases only**, not the whole ledger — up to **2** rounds.
+- **Model seam mismatch at review time**: a refusal, not a budget item — see step 6.
 - Over budget anywhere → stop and report: where it's stuck, what was tried, the single decision the user needs to make.
 
 ## Stopping
@@ -126,7 +123,8 @@ Only these things summon the user mid-run:
 
 1. **Budget exhausted** (above).
 2. **Scope surprise**: a discovery that changes what "done" means — the "small change" hides a cross-module refactor. Show what has already landed, lay out the options, ask.
-3. **Preflight refusal** (missing tracker, unfinished clarification, wayfinder scale, model seam mismatch).
+3. **Preflight refusal** (missing tracker, unfinished clarification, wayfinder scale).
+4. **Model seam mismatch** at review time (step 6) — the run cannot delegate review or acceptance on a mismatched seam.
 
 Never stop for: seam choices, ticket granularity, review findings within budget, retries within budget, external hand-offs, and the merge (it's part of Deliver, not a question). There is no venue decision and no gate between ticketing and building — this run has no planned pause in it.
 
