@@ -98,7 +98,7 @@ Land the run: merge the ship branch into the base branch in the **main checkout*
 - **Zero push, all run**: push no branch, push no merged base branch, open no PR. If a remote (GitHub/GitLab) exists, leave it untouched; pushing or opening a PR is the user's call afterwards.
 - Close the tickets per the local convention — for the ≤3-ticket path, where no ticket files exist, there is nothing to close.
 
-End with a report in the user's language: spec path, the ticket count and the machinery the threshold chose, how the work landed (which ship branch merged into which base branch; worktree and branch cleaned up), review status (findings raised vs fixed, rounds), the acceptance verdict or「无可自动化验收项」, any tickets handed off externally, the model-audit line from `agent-models.py check` (role → slot → expected → last actual), budgets consumed, one-line outcome — and a note that nothing was pushed.
+End with a report in the user's language: spec path, the ticket count and the machinery the threshold chose, how the work landed (which ship branch merged into which base branch; worktree and branch cleaned up), review status (findings raised vs fixed, rounds), the acceptance verdict or「无可自动化验收项」, any tickets handed off externally, budgets consumed, one-line outcome — and a note that nothing was pushed, whether new code was deployed (and how the user can verify it).
 
 ## Failure budgets
 
