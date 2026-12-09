@@ -80,15 +80,11 @@ For each ticket:
 
 ### 6. Review
 
-**Model seam first**: run `python3 ~/.agents/skills/scripts/agent-models.py check --roles reviewer,acceptor` — the two roles this run delegates to. Its single source is the cc-switch model-mapping page (projected into the Claude Desktop inference profile); agent definitions pin only a slot (`sonnet`/`opus`/`fable`/`haiku`), never a raw model id. A FAIL — a role whose definition slot, last resolved slot, or actual upstream model disagrees with the mapping — is a **refusal**: list the role, the expected model, and what actually ran. A role with no run sample yet is a warning, not a refusal. Never delegate a review or an acceptance on a mismatched seam.
-
 When every ticket is merged onto the ship branch, call the Skill tool with `code-review`, handing it the base branch as the fixed point and the spec path as the spec source. It writes the diff to a file and delegates to **one read-only reviewer** — no shell, so it reads rather than builds and probes; anything only a running system can settle comes back marked `unverified` for accept to cover.
 
 Fix the findings, then verify the fix round **without spawning a reviewer**: `code-review`'s step 6 writes the finding → fix → evidence table and reads only `git diff <previous-review-tip>..HEAD`. Record the review tip each round. Spawn a fresh reviewer only when the fix touched a new file, a changed public interface, or the build/test harness. Review passes when every finding is fixed or explicitly declined, and the fix-round diff raises nothing new.
 
 ### 7. Accept
-
-The model seam was already verified in step 6 for both roles; do not re-run it.
 
 **Run accept only when the spec carries a reachable real-environment assertion.** A backend behaviour clause, a CLI assertion, a page style criterion — those are reachable. A change with nothing a real environment can drive (pure copy, docs, config values, or clauses the seams cannot reach) → record 「无可自动化验收项」 in the spec, skip the subagent and the environment entirely, and say so in the report. The judgment is the spec's content, not the change's size.
 
@@ -106,7 +102,7 @@ Land the run: merge the ship branch into the base branch in the **main checkout*
 - **Zero push, all run**: push no branch, push no merged base branch, open no PR. If a remote (GitHub/GitLab) exists, leave it untouched; pushing or opening a PR is the user's call afterwards.
 - Close the tickets per the local convention — for the ≤3-ticket path, where no ticket files exist, there is nothing to close.
 
-End with a report in the user's language: spec path, the ticket count and the machinery the threshold chose, how the work landed (which ship branch merged into which base branch; worktree and branch cleaned up), review status (findings raised vs fixed, rounds), the acceptance verdict or「无可自动化验收项」, any tickets handed off externally, the model-audit line from `agent-models.py check` (role → slot → expected → last actual), budgets consumed, one-line outcome — and a note that nothing was pushed.
+End with a report in the user's language: spec path, the ticket count and the machinery the threshold chose, how the work landed (which ship branch merged into which base branch; worktree and branch cleaned up), review status (findings raised vs fixed, rounds), the acceptance verdict or「无可自动化验收项」, any tickets handed off externally, budgets consumed, one-line outcome — and a note that nothing was pushed.
 
 ## Failure budgets
 
@@ -116,7 +112,6 @@ Self-heal point-to-point; never re-run a whole phase to fix one item. Over budge
 - **A ticket whose implementation fails**: retry **once in the same session**, telling the model what failed and what it already tried. A second failure stops the run — a fresh cold context would walk into the same wall with none of the knowledge.
 - **Review findings**: fix, then verify the fix round by reading the incremental diff and filling the finding → fix → evidence table — up to **2** rounds. No reviewer is spawned for a fix round unless the fix touched a new file, a changed public interface, or the build/test harness.
 - **Acceptance failure**: fix and re-verify the **failing cases only**, not the whole ledger — up to **2** rounds.
-- **Model seam mismatch**: a refusal, not a budget item — see step 6.
 - Over budget anywhere → stop and report: where it's stuck, what was tried, the single decision the user needs to make.
 
 ## Stopping
@@ -126,7 +121,6 @@ Only these things summon the user mid-run:
 1. **Budget exhausted** (above).
 2. **Scope surprise**: a discovery that changes what "done" means — the "small change" hides a cross-module refactor. Show what has already landed, lay out the options, ask.
 3. **Preflight refusal** (missing tracker, unfinished clarification, wayfinder scale).
-4. **Model seam mismatch** (step 6) — the run cannot delegate review or acceptance on a mismatched seam.
 
 Never stop for: seam choices, ticket granularity, review findings within budget, retries within budget, external hand-offs, and the merge (it's part of Deliver, not a question). There is no venue decision and no gate between ticketing and building — this run has no planned pause in it.
 
