@@ -26,7 +26,7 @@ Ship runs happen in parallel — several `/ship` on the same repo at once, plus 
 
 - Open questions still hanging (a design question needing a prototype, an unmade decision) → **refuse**: clarification isn't done. List what's missing and hand back.
 - Key assumptions behind the clarified requirement (external channels, undocumented data/behaviour, third-party integrations) → **scout before building**: verify each empirically (minutes-level probes) and hold the results for the spec's `关键假设与实测` section (step 3); take any failed assumption back to the user to adjust the requirement before proceeding. Scouting happens here — never mid-implementation.
-- All checks pass → create the ship worktree per **Isolation** and `cd` into it. One narration line: worktree path + branch.
+- All checks pass → one narration line: potential issues found while scouting assumptions, plus worktree path + branch.
 
 ### 2. Route
 
