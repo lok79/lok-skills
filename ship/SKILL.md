@@ -24,7 +24,6 @@ Ship runs happen in parallel — several `/ship` on the same repo at once, plus 
 
 ### 1. Preflight
 
-- No `docs/agents/issue-tracker.md` → stop: tell the user to run `/setup-matt-pocock-skills`.
 - Open questions still hanging (a design question needing a prototype, an unmade decision) → **refuse**: clarification isn't done. List what's missing and hand back.
 - Key assumptions behind the clarified requirement (external channels, undocumented data/behaviour, third-party integrations) → **scout before building**: verify each empirically (minutes-level probes) and hold the results for the spec's `关键假设与实测` section (step 3); take any failed assumption back to the user to adjust the requirement before proceeding. Scouting happens here — never mid-implementation.
 - An argument referencing an existing spec → reuse it instead of writing a new one.
