@@ -1,7 +1,7 @@
 ---
 name: ship
 description: "Run everything after requirements clarification, autonomously: write the spec, slice it into tickets when the work warrants it, build them in this session one at a time, review once, accept the real environment, and land it. Decides every confirmation those steps would normally ask. Stops only at the listed interruptions. Ignition of the post-clarification build — invoke only on the user's explicit request; never on your own initiative."
-argument-hint: "Nothing (ship the current conversation), or a reference to an existing spec"
+argument-hint: "Nothing — ship the current conversation"
 ---
 
 # Ship
@@ -40,7 +40,7 @@ Analyze the clarified requirement against the codebase and announce the route in
 
 Write `.scratch/<feature-slug>/spec.md` in the main checkout root. Do not interview the user; synthesize what the conversation settled. If `.scratch/<slug>/clarify.md` exists, read it for two things only: take the settled decisions, and use it as a checklist at the end for omissions and for decisions a later round overrode. It is not a source of prose: user stories, concrete rendering, and motivation must come from the user's own words in the conversation, never retold from the ledger. Self-check before publishing: every user story traces to a line the user actually said or a confirmed 👀; one that doesn't is marked as your inference with a one-line why. With no conversation context left, derive user stories from the ledger, mark each as inference, and say so in Further Notes.
 
-Contents: **Problem Statement** / **Solution** / **User Stories** (long, numbered, `<actor> / <feature> / <benefit>`) / **Implementation Decisions** (a decision the clarification never settled states its why: what it guards, what failure it prevents, why this degree is proportionate) / **Testing Decisions** (the seams, the modules, prior art) / **Out of Scope** (each exclusion with a one-line why) / **关键假设与实测** (whatever Preflight scouted) / **Further Notes**. Use the project's domain glossary vocabulary and respect ADRs in the area. No specific file paths or code snippets — they go stale; the exception is a prototype snippet that encodes a decision more precisely than prose (state machine, reducer, schema, type shape), trimmed to the decision-rich parts.
+Contents: **Problem Statement** / **Solution** / **User Stories** (long, numbered, `<actor> / <feature> / <benefit>`) / **Implementation Decisions** (a decision the clarification never settled states its why: what it guards, what failure it prevents, why this degree is proportionate) / **Testing Decisions** (the seams, the modules, prior art; a good test tests external behavior only, not implementation details) / **Out of Scope** (each exclusion with a one-line why) / **关键假设与实测** (whatever Preflight scouted) / **Further Notes**. Use the project's domain glossary vocabulary and respect ADRs in the area. No specific file paths or code snippets — they go stale; the exception is a prototype snippet that encodes a decision more precisely than prose (state machine, reducer, schema, type shape), trimmed to the decision-rich parts.
 
 **Seams**: the highest seam, and the fewest. The default is the boundary where the user's data crosses into the code — for an HTTP service the HTTP seam (integration test asserting the response body), for a CLI argv → stdout/exit code, for a library the public API. The unit seam is for self-contained logic only. "No test infrastructure" is not a reason to go lower. Ideal number: one.
 
@@ -53,7 +53,7 @@ Break the work into **tracer bullets**: each slice cuts a narrow but COMPLETE pa
 **Ticket count sets the machinery.** Count before writing:
 
 - **≤ 3 tickets** — no ticket table, no separate files. The spec carries the work; do it in order, one commit per logical unit, and say in the report that the count put it below the ticket threshold.
-- **≥ 4 tickets** — add a **ticket table** to `spec.md`: `NN | 标题 | blocked_by | 怎么算对`. Blocking edges are the tickets that genuinely gate each one; a ticket with no blockers can start immediately. Announce the dependency skeleton in one line: `01 -> 02,03,04 -> 05,06 -> 07`, adding an exception note when a ticket has upstreams from different layers (`注: 06 同时等 03、04`).
+- **≥ 4 tickets** — add a **ticket table** to `spec.md`: `NN | 标题 | 交付什么 | blocked_by | 怎么算对`. Blocking edges are the tickets that genuinely gate each one; a ticket with no blockers can start immediately. Announce the dependency skeleton in one line: `01 -> 02,03,04 -> 05,06 -> 07`, adding an exception note when a ticket has upstreams from different layers (`注: 06 同时等 03、04`).
 
 Every ticket, either way, carries **「怎么算对」** written while the context is fresh: a backend ticket states the behavior assertion and names the seam as the boundary interface (HTTP, never dropping to the service layer) — that clause is the source of its seam test; a frontend ticket states the visual acceptance criterion — against the prototype when one exists, else an explicit style-breakage criterion — for accept's style pass to judge by.
 
