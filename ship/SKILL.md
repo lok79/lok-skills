@@ -19,8 +19,6 @@ Ship runs happen in parallel — several `/ship` on the same repo at once, plus 
 - **Every run works in its own worktree, on its own branch**: `git worktree add ../.ship-worktrees/<slug>/<repo> -b ship/<slug> <base-branch>`, then `cd` into it — commits, dev servers, acceptance all happen there. `.scratch/` is the exception: it stays in the main checkout root for every run (see the project's `AGENTS.md` / `CLAUDE.md`). The base branch is only ever touched by the final merge in Deliver.
 - The slug comes from the feature slug. Everything lives under one wrapper directory `../.ship-worktrees/`, grouped one directory per ship (`<slug>/`), one worktree per repo inside (`<repo>/`) — `git worktree add` creates the intermediate directories itself. If the worktree path or the branch already exists (leftover of an earlier attempt at this same feature), remove them first (`git worktree remove --force` + `git branch -D ship/<slug>`): this namespace belongs to this run.
 - A worktree inherits nothing gitignored: copy `.env`-style local files into it, then install dependencies per the repo convention.
-- Record the main checkout's absolute path — Deliver merges back there.
-- Never touch branches or worktrees this run did not create.
 
 ## Process
 
@@ -102,7 +100,7 @@ Land the run: merge the ship branch into the base branch in the **main checkout*
 - **Zero push, all run**: push no branch, push no merged base branch, open no PR. If a remote (GitHub/GitLab) exists, leave it untouched; pushing or opening a PR is the user's call afterwards.
 - Close the tickets per the local convention — for the ≤3-ticket path, where no ticket files exist, there is nothing to close.
 
-End with a report in the user's language: spec path, the ticket count and the machinery the threshold chose, how the work landed (which ship branch merged into which base branch; worktree and branch cleaned up), review status (findings raised vs fixed, rounds), the acceptance verdict or「无可自动化验收项」, any tickets handed off externally, budgets consumed, one-line outcome — and a note that nothing was pushed.
+End with a report in the user's language: spec path, the ticket count and the machinery the threshold chose, how the work landed (which ship branch merged into which base branch; worktree and branch cleaned up), review status (findings raised vs fixed, rounds), the acceptance verdict or「无可自动化验收项」, any tickets handed off externally, the model-audit line from `agent-models.py check` (role → slot → expected → last actual), budgets consumed, one-line outcome — and a note that nothing was pushed.
 
 ## Failure budgets
 
@@ -112,6 +110,7 @@ Self-heal point-to-point; never re-run a whole phase to fix one item. Over budge
 - **A ticket whose implementation fails**: retry **once in the same session**, telling the model what failed and what it already tried. A second failure stops the run — a fresh cold context would walk into the same wall with none of the knowledge.
 - **Review findings**: fix, then verify the fix round by reading the incremental diff and filling the finding → fix → evidence table — up to **2** rounds. No reviewer is spawned for a fix round unless the fix touched a new file, a changed public interface, or the build/test harness.
 - **Acceptance failure**: fix and re-verify the **failing cases only**, not the whole ledger — up to **2** rounds.
+- **Model seam mismatch**: a refusal, not a budget item — see step 6.
 - Over budget anywhere → stop and report: where it's stuck, what was tried, the single decision the user needs to make.
 
 ## Stopping
@@ -121,6 +120,7 @@ Only these things summon the user mid-run:
 1. **Budget exhausted** (above).
 2. **Scope surprise**: a discovery that changes what "done" means — the "small change" hides a cross-module refactor. Show what has already landed, lay out the options, ask.
 3. **Preflight refusal** (missing tracker, unfinished clarification, wayfinder scale).
+4. **Model seam mismatch** (step 6) — the run cannot delegate review or acceptance on a mismatched seam.
 
 Never stop for: seam choices, ticket granularity, review findings within budget, retries within budget, external hand-offs, and the merge (it's part of Deliver, not a question). There is no venue decision and no gate between ticketing and building — this run has no planned pause in it.
 
