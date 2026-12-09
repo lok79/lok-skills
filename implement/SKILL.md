@@ -13,6 +13,6 @@ If a Skill call fails with a name error (`ambiguous for subagent`, `not allowed 
 
 Run typechecking regularly, single test files regularly, and the full test suite once at the end.
 
-Once done, call the Skill tool with "code-review" to review the work.
+Once done, the work is not reviewed yet. Under `/ship` the whole branch gets one `/code-review` at the end, so commit and hand back; standalone, call `/code-review` yourself when you want a second pair of eyes.
 
 Commit your work to the current branch.

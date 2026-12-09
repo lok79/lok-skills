@@ -18,7 +18,7 @@ The issue tracker should have been provided to you. If not, tell the user to run
 
 Whatever the user said is the fixed point (a commit SHA, branch name, tag, `main`, `HEAD~5`, etc.). If they didn't specify one, ask for it.
 
-Capture the diff command once: `git diff <fixed-point>...HEAD` (three-dot, so the comparison is against the merge-base). Also note the list of commits via `git log <fixed-point>..HEAD --oneline`.
+Capture the diff **as a file**: `git diff <fixed-point>...HEAD` (three-dot, so the comparison is against the merge-base) written to `.scratch/review/<slug>-diff-<tip>.patch` (or `/tmp` when there is no `.scratch`), plus the commit list `git log <fixed-point>..HEAD --oneline`. The reviewer has **no shell** — hand it the file path, not the command.
 
 Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside the reviewer sub-agent.
 
@@ -56,22 +56,28 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 - **Middle Man**: a class or function that mostly just delegates onward. → cut it, call the real target direct.
 - **Refused Bequest**: a subclass or implementer that ignores or overrides most of what it inherits. → drop the inheritance, use composition.
 
-### 4. Spawn one reviewer sub-agent
+### 4. Spawn one read-only reviewer
 
-Spawn **one** sub-agent (`subagent_type: reviewer`, in the background). It reads the diff once and answers both axes. Two sub-agent calls would mean two cold starts, two full reads of the same diff, and two reports to reconcile — for findings that must not be reconciled anyway.
+Spawn **one** sub-agent (`subagent_type: reviewer`, in the background). It reads the diff file once and answers both axes — one context, one pass, not two. Separating the contexts doubles the cold start and buys nothing: the only reason two contexts would differ is two different diffs, and both axes read the same one.
+
+`reviewer` has **no shell** (`tools: Read, Grep, Glob`). A reviewer that can run commands builds the project, writes throwaway probe programs, clones previous trees and reads SDK headers — measured at 16 and 27 minutes of wall clock for under a second of actual command execution, with every finding already formed in the first two minutes. Anything only a running system can settle is acceptance's job.
 
 Its prompt should include:
 
-- The full diff command and commit list.
+- **The diff file path** (written in step 1) and the commit list.
 - The list of standards-source files you found in step 3, **plus the smell baseline from step 3** pasted in full (the sub-agent has no other access to it).
 - The path or fetched contents of the spec.
 - The brief:
 
   > Answer both axes in one pass, then write the report with the two headings below, in this order, unmerged and unranked — never reorder one axis's findings against the other's.
   >
+  > Read the diff file first. Then read only the files it touches, plus the code they directly call or are called by. Do not survey the wider repository, and do not re-read a file you already read. Stop when a new file stops changing your findings, then write.
+  >
   > **`## Standards`** — per file/hunk where relevant: (a) every place the diff violates a documented standard, citing the standard (file + the rule); (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces. Test files are exempt — flag one only when an assertion is wrong or the test itself is broken.
   >
   > **`## Spec`** — (a) requirements the spec asked for that are missing or partial; (b) behaviour in the diff that wasn't asked for (scope creep) — including machinery packed inside a required feature beyond the degree its spec decision specifies; each finding quotes the machinery's recorded why (what it guards, why this degree) where one exists, so the scope-creep call comes decision-ready: the finding stands either way, and adopting the machinery into the spec is the user's call; (c) requirements that look implemented but where the implementation looks wrong. Quote the spec line for each finding.
+  >
+  > Mark each finding **hard** (breaks behaviour, or breaks a documented rule) or **judgement call**. Anything you could only settle by running something, mark `unverified — needs real-environment check` rather than guessing.
   >
   > Under 400 words per axis.
 
