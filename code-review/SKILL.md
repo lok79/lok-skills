@@ -58,9 +58,9 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 
 ### 4. Spawn one read-only reviewer
 
-Spawn **one** sub-agent (`subagent_type: reviewer`, in the background). It reads the diff file once and answers both axes — one context, one pass, not two. Separating the contexts doubles the cold start and buys nothing: the only reason two contexts would differ is two different diffs, and both axes read the same one.
+Spawn **one** sub-agent (`subagent_type: reviewer`, in the background). If the runtime reports `Task agent reviewer is not available` (or an equivalent missing-agent error), fall back to `subagent_type: general-purpose` with a strict read-only instruction in the prompt: only Read, Grep, Glob; no shell commands; no file writes or edits. Do not stop the run on the missing-agent error — retry once with the fallback. Only if the fallback itself fails is this a blocking seam mismatch. It reads the diff file once and answers both axes — one context, one pass, not two. Separating the contexts doubles the cold start and buys nothing: the only reason two contexts would differ is two different diffs, and both axes read the same one.
 
-`reviewer` has **no shell** (`tools: Read, Grep, Glob`). A reviewer that can run commands builds the project, writes throwaway probe programs, clones previous trees and reads SDK headers — measured at 16 and 27 minutes of wall clock for under a second of actual command execution, with every finding already formed in the first two minutes. Anything only a running system can settle is acceptance's job.
+`reviewer` has **no shell** (`tools: Read, Grep, Glob`). A reviewer that can run commands builds the project, writes throwaway probe programs, clones previous trees and reads SDK headers — measured at 16 and 27 minutes of wall clock for under a second of actual command execution, with every finding already formed in the first two minutes. Anything only a running system can settle is acceptance's job. The fallback's prompt instruction exists to preserve this no-shell property on runtimes that lack a dedicated read-only agent type.
 
 Its prompt should include:
 

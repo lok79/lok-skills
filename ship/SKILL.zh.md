@@ -82,7 +82,7 @@ Ship 的运行是并行的——同一个仓库上可能同时跑好几个 `/shi
 
 ### 6. 审查（Review）
 
-当每张票都已合到 ship 分支上，调 Skill 工具取 `code-review`，把基础分支作为定点、spec 路径作为 spec 来源交给它。它先把 diff 写成文件，再交给**一个只读的** reviewer——没有 shell，所以它是读而不是构建和探针；只有真实运行时才能定的事实会标成 `unverified` 回来，由验收兜底。
+当每张票都已合到 ship 分支上，调 Skill 工具取 `code-review`，把基础分支作为定点、spec 路径作为 spec 来源交给它。它先把 diff 写成文件，再交给**一个只读的** reviewer——没有 shell，所以它是读而不是构建和探针；只有真实运行时才能定的事实会标成 `unverified` 回来，由验收兜底。若运行时报 `Task agent reviewer is not available`（或同类缺代理错误），按 `code-review` 的降级规则改用 `general-purpose` 且在 prompt 里加严格只读约束，不要因此停下；只有降级也失败才算卡点。
 
 修掉发现，然后**不派 reviewer** 来核对修复：`code-review` 的第 6 步自己写「发现 → 修复 → 证据」表，并且只读 `git diff <上一轮审查 tip>..HEAD`。每轮记下审查 tip。只有当修复触及了新文件、改了公开接口、或动了构建/测试夹具时才重新派一个 reviewer。每条发现都已修或明确拒绝并给了理由、且修复轮 diff 没有冒出新问题时，审查通过。
 
@@ -90,7 +90,7 @@ Ship 的运行是并行的——同一个仓库上可能同时跑好几个 `/shi
 
 **只在 spec 带有可达的真实环境断言时才跑 accept。** 后端行为条款、CLI 断言、页面样式判据——这些是可达的。什么都驱动不了真实环境的改动（纯文案、文档、配置值，或缝够不着的条款）→ 在 spec 里记「无可自动化验收项」，完全跳过子代理和环境，并在报告里说明。判断依据是 spec 的内容，不是改动的大小。
 
-要跑的时候，把 `accept` 委派给 acceptor 子代理（`subagent_type: acceptor`，后台），传 spec 路径（`.scratch/<feature-slug>/spec.md`）。如果子代理里调不通 Skill，让它 Read `/Users/lok/.agents/skills/accept/SKILL.md` 并照做；会话采纳它的判定。**在 ship worktree 里**跑：用 worktree 的代码构建并启动 dev server / 验收后端，端口挑一个没有其他在跑的 ship 占着的，把端口记进证据；验收数据库可以与并行的 ship 共享——它只读为主的重放和凭证行红线已经把这考虑进去了。并行的 ship 会同时验收：除了 worktree/端口隔离，浏览器隔离遵循 accept 的页面归属约定——每次运行只碰自己的页面和 TaskSpace（命名 `accept-<slug>`），绝不碰用户的标签页或别的运行的。验收失败是真实发现：如实记录证据，走修复预算，仍失败就停下报告。两条缝都够不着的项（硬件/设备行为）记「无可自动化验收项」，绝不硬凑。
+要跑的时候，把 `accept` 委派给 acceptor 子代理（`subagent_type: acceptor`，后台），传 spec 路径（`.scratch/<feature-slug>/spec.md`）。若运行时报 `Task agent acceptor is not available`（或同类缺代理错误），带同样的 spec 路径与验收要求降级到 `subagent_type: general-purpose`，不要因此停下；只有降级也失败才算卡点。如果子代理里调不通 Skill，让它 Read `/Users/lok/.agents/skills/accept/SKILL.md` 并照做；会话采纳它的判定。**在 ship worktree 里**跑：用 worktree 的代码构建并启动 dev server / 验收后端，端口挑一个没有其他在跑的 ship 占着的，把端口记进证据；验收数据库可以与并行的 ship 共享——它只读为主的重放和凭证行红线已经把这考虑进去了。并行的 ship 会同时验收：除了 worktree/端口隔离，浏览器隔离遵循 accept 的页面归属约定——每次运行只碰自己的页面和 TaskSpace（命名 `accept-<slug>`），绝不碰用户的标签页或别的运行的。验收失败是真实发现：如实记录证据，走修复预算，仍失败就停下报告。两条缝都够不着的项（硬件/设备行为）记「无可自动化验收项」，绝不硬凑。
 
 ### 8. 交付（Deliver）
 
@@ -123,6 +123,7 @@ Ship 的运行是并行的——同一个仓库上可能同时跑好几个 `/shi
 1. **预算耗尽**（见上）。
 2. **范围意外**：一个改变「做完」含义的发现——「小改动」底下藏着跨模块重构。展示已经落地了什么，摆出选项，问。
 3. **Preflight 拒绝**（缺 tracker、澄清没做完、wayfinder 量级）。
+4. **模型缝不匹配**（第 6 步）：专用 reviewer/acceptor 代理类型与其 `general-purpose` 降级都派不出来。
 
 绝不因为这些停下：接缝选择、票的粒度、预算内的审查发现、预算内的重试、外部交接，以及合并（它属于交付，不是问题）。没有场地决策，票与构建之间也没有关口——本次运行没有任何计划内的停顿。
 

@@ -84,7 +84,7 @@ Fix the findings, then verify the fix round **without spawning a reviewer**: `co
 
 **Run accept only when the spec carries a reachable real-environment assertion.** A backend behaviour clause, a CLI assertion, a page style criterion — those are reachable. A change with nothing a real environment can drive (pure copy, docs, config values, or clauses the seams cannot reach) → record 「无可自动化验收项」 in the spec, skip the subagent and the environment entirely, and say so in the report. The judgment is the spec's content, not the change's size.
 
-When it runs, delegate `accept` to an acceptor subagent (`subagent_type: acceptor`, background), passing the spec path (`.scratch/<feature-slug>/spec.md`). If the Skill call is unavailable inside the subagent, have it Read `/Users/lok/.agents/skills/accept/SKILL.md` and follow it; the session takes its verdict. Run it **inside the ship worktree**: build and start the dev server / acceptance backend from the worktree's code on a port no other live ship occupies, recording the port in the evidence; the acceptance database may be shared with parallel ships — its read-mostly replay and credential-row red lines already account for that. Parallel ships accept at the same time: on top of the worktree/port isolation, browser isolation follows accept's page-ownership convention — each run only touches its own pages and TaskSpaces (named `accept-<slug>`), never the user's tabs or another run's. An acceptance failure is a real finding: record the evidence honestly, route it back through the fix budget, then stop and report if still failing. Items neither seam can reach (hardware/device behaviour) are recorded as「无可自动化验收项」, never force-fitted.
+When it runs, delegate `accept` to an acceptor subagent (`subagent_type: acceptor`, background), passing the spec path (`.scratch/<feature-slug>/spec.md`). If the runtime reports `Task agent acceptor is not available` (or an equivalent missing-agent error), fall back to `subagent_type: general-purpose` with the accept brief and the same spec path — do not stop the run on the missing-agent error; only if the fallback itself fails is this a blocking seam mismatch. If the Skill call is unavailable inside the subagent, have it Read `/Users/lok/.agents/skills/accept/SKILL.md` and follow it; the session takes its verdict. Run it **inside the ship worktree**: build and start the dev server / acceptance backend from the worktree's code on a port no other live ship occupies, recording the port in the evidence; the acceptance database may be shared with parallel ships — its read-mostly replay and credential-row red lines already account for that. Parallel ships accept at the same time: on top of the worktree/port isolation, browser isolation follows accept's page-ownership convention — each run only touches its own pages and TaskSpaces (named `accept-<slug>`), never the user's tabs or another run's. An acceptance failure is a real finding: record the evidence honestly, route it back through the fix budget, then stop and report if still failing. Items neither seam can reach (hardware/device behaviour) are recorded as「无可自动化验收项」, never force-fitted.
 
 ### 8. Deliver
 
@@ -108,7 +108,7 @@ Self-heal point-to-point; never re-run a whole phase to fix one item. Over budge
 - **A ticket whose implementation fails**: retry **once in the same session**, telling the model what failed and what it already tried. A second failure stops the run — a fresh cold context would walk into the same wall with none of the knowledge.
 - **Review findings**: fix, then verify the fix round by reading the incremental diff and filling the finding → fix → evidence table — up to **2** rounds. No reviewer is spawned for a fix round unless the fix touched a new file, a changed public interface, or the build/test harness.
 - **Acceptance failure**: fix and re-verify the **failing cases only**, not the whole ledger — up to **2** rounds.
-- **Model seam mismatch**: a refusal, not a budget item — see step 6.
+- **Model seam mismatch**: only after both the dedicated agent type and its general-purpose fallback fail — a refusal, not a budget item — see step 6.
 - Over budget anywhere → stop and report: where it's stuck, what was tried, the single decision the user needs to make.
 
 ## Stopping
@@ -118,7 +118,7 @@ Only these things summon the user mid-run:
 1. **Budget exhausted** (above).
 2. **Scope surprise**: a discovery that changes what "done" means — the "small change" hides a cross-module refactor. Show what has already landed, lay out the options, ask.
 3. **Preflight refusal** (missing tracker, unfinished clarification, wayfinder scale).
-4. **Model seam mismatch** (step 6) — the run cannot delegate review or acceptance on a mismatched seam.
+4. **Model seam mismatch** (step 6) — neither the dedicated reviewer/acceptor agent type nor its general-purpose fallback can be delegated.
 
 Never stop for: seam choices, ticket granularity, review findings within budget, retries within budget, external hand-offs, and the merge (it's part of Deliver, not a question). There is no venue decision and no gate between ticketing and building — this run has no planned pause in it.
 
